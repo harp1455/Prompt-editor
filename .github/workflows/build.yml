@@ -43,6 +43,10 @@ jobs:
       - run: npm install --ignore-scripts
       - run: node scripts/set-version.js
       - run: npx cap add android
+      # 아이콘을 만드는 도구(sharp)는 설치 스크립트가 있어야 동작한다. 위에서 --ignore-scripts 로 건너뛰었으므로 이것만 따로 준비한다.
+      # (이 단계가 없어서 v1.0.11 까지는 아이콘 생성이 매번 실패했고, apk 에 Capacitor 기본 아이콘이 들어갔다.)
+      - run: npm rebuild sharp
+        continue-on-error: true
       - name: App icon (실패해도 기본 아이콘으로 계속)
         continue-on-error: true
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#0d6e66' --iconBackgroundColorDark '#0d6e66' --splashBackgroundColor '#0f1418' --splashBackgroundColorDark '#0f1418'
