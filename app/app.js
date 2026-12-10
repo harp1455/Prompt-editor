@@ -13,6 +13,8 @@ const PLATS = [['crack', '크랙'], ['babe', '바베·투킷']];
 const platOf = w => (w && w.plat === 'babe' ? 'babe' : 'crack');
 const platName = w => (platOf(w) === 'babe' ? '바베·투킷' : '크랙');
 function limOf(w) { const o = Object.assign({}, LIM[platOf(w)]); if (platOf(w) === 'babe' && w.extImg) o.MAIN += BABE_EXT; return o; }
+// 슬롯을 더 만들 수 있는 실제 상한. 바베·투킷은 무료 5개를 넘겨도 만들 수는 있게 하고(유료 슬롯) 6개부터 경고만 띄운다.
+const kbMax = () => (platOf(S ? W() : null) === 'babe' ? LIM.crack.KBN : L.KBN);
 const L = new Proxy({}, { get: (_, k) => limOf(S ? W() : null)[k] });
 const FILE_TAG = 'crack-prompt-studio';
 // 가격: USD / 100만 토큰. 2026-11 기준 참고값이며 설정에서 고칠 수 있음.
@@ -349,7 +351,7 @@ function kbCard(k, i, st, hits) {
 function viewKB(w, v) {
   const st = kbStats(v), hitList = ui.kbTest ? kbHits(v, ui.kbTest) : [], hits = new Set(hitList.map(k => k.id));
   const over = v.kb.filter(k => k.text.length > L.KBC).length, babe = platOf(w) === 'babe';
-  return `<div class="head"><h2>로어북 (Knowledge Base)</h2><span class="hint num">${babe ? `무료 슬롯 ${v.kb.length}/${L.KBN} · 슬롯당 ${L.KBC}자 · 트리거 ${L.TRG}개 · ${L.FIRE}슬롯 모두 동시 발동 가능` : `슬롯 ${v.kb.length}/${L.KBN} · 슬롯당 ${L.KBC}자 · 트리거 ${L.TRG}개 · 동시 발동 최대 ${L.FIRE}개`}</span><span class="grow"></span>${babe ? `<button class="btn" data-act="modeOpen" title="!군부대모드 같은 모드를 AI와 함께 만들어 메인 프롬프트와 로어북에 넣습니다">모드 추가·다듬기 (AI)</button><button class="btn" data-act="cmdSlot" ${v.kb.length >= L.KBN ? 'disabled' : ''} title="!요약·!스킵 같은 명령어를 로어북 슬롯으로 만듭니다">+ 명령어 슬롯</button>` : ''}<button class="btn accent" data-act="kbAdd" ${v.kb.length >= L.KBN ? 'disabled' : ''}>+ 슬롯</button></div>
+  return `<div class="head"><h2>로어북 (Knowledge Base)</h2><span class="hint num">${babe ? `무료 슬롯 ${v.kb.length}/${L.KBN} · 슬롯당 ${L.KBC}자 · 트리거 ${L.TRG}개 · ${L.FIRE}슬롯 모두 동시 발동 가능` : `슬롯 ${v.kb.length}/${L.KBN} · 슬롯당 ${L.KBC}자 · 트리거 ${L.TRG}개 · 동시 발동 최대 ${L.FIRE}개`}</span><span class="grow"></span>${babe ? `<button class="btn" data-act="modeOpen" title="!군부대모드 같은 모드를 AI와 함께 만들어 메인 프롬프트와 로어북에 넣습니다">모드 추가·다듬기 (AI)</button><button class="btn" data-act="cmdSlot" ${v.kb.length >= kbMax() ? 'disabled' : ''} title="!요약·!스킵 같은 명령어를 로어북 슬롯으로 만듭니다">+ 명령어 슬롯</button>` : ''}<button class="btn accent" data-act="kbAdd" ${v.kb.length >= kbMax() ? 'disabled' : ''}>+ 슬롯</button></div>
   ${babe ? `<div class="note" style="margin-bottom:10px">바베·투킷 기준입니다. 로어북은 <b>첫 장면에는 들어가지 않고 그다음 턴부터</b> 발동하므로, 첫 턴에 꼭 필요한 내용은 메인 프롬프트나 시작상황에 두세요. 단축어가 기본 4종뿐이라 <b>!요약·!스킵</b> 같은 명령은 그 단어를 트리거로 한 슬롯으로 만듭니다.</div>` : ''}
   ${babe && v.kb.length > L.KBN ? `<div class="note warn" style="margin-bottom:10px">슬롯이 ${v.kb.length}개입니다. 바베·투킷의 무료 슬롯은 ${L.KBN}개라, ${L.KBN + 1}번째부터는 플레이하는 유저가 크레딧을 써야 켜집니다. 꼭 필요한 것을 위쪽 ${L.KBN}개에 두세요.</div>` : ''}
   ${over ? `<div class="note bad" style="margin-bottom:10px">${over}개 슬롯이 ${L.KBC}자를 넘었습니다.</div>` : ''}
@@ -720,8 +722,8 @@ function platCond(w) {
 }
 // 모드 = "!군부대모드" 같은 명령으로 같은 캐릭터를 전혀 다른 설정에서 플레이하게 하는 장치(바베·투킷에서 흔함). 대화와 모드 창이 같은 원칙을 쓴다.
 const MODE_GUIDE = `[모드 설계 원칙] 모드 = 유저가 "!군부대모드" 같은 명령을 입력하면 같은 캐릭터로 전혀 다른 설정·무대에서 플레이하게 하는 전환 장치다.
-1. 메인 프롬프트에는 "모드" 섹션 하나만 짧게 둔다: 모드 목록(명령어 = 모드 이름 + 한 줄 요약), 기본 모드, 전환 규칙(유저 입력에 명령어가 나오면 그 응답부터 전환하고 다른 모드 명령어나 해제 명령어가 나올 때까지 유지), 전환해도 유지되는 것(캐릭터의 핵심 성격·말투 등)과 바뀌는 것, 상태창·HUD에 현재 모드를 매 턴 표기한다는 규칙.
-2. 모드별 세부 설정(무대, 역할·호칭, 규칙, 분위기, 금지 사항)은 모드마다 로어북 슬롯 하나에 담는다. 트리거에는 명령어와 함께, HUD에 매 턴 찍히는 모드 표기 문자열을 넣어 전환 뒤에도 계속 발동되게 한다(로어북이 AI 출력의 글자도 트리거로 읽는지는 플랫폼에서 확인이 필요하므로 메모에 "확인 필요"로 적는다).
+1. 메인 프롬프트에는 "모드" 섹션 하나만 짧게 둔다: 모드 목록(명령어 = 모드 이름 + 한 줄 요약), 기본 모드, 전환 규칙(유저 입력에 명령어가 나오면 그 응답부터 전환하고 다른 모드 명령어나 해제 명령어가 나올 때까지 유지. 해제는 "!군부대모드 해제"처럼 "명령어 + 해제" 꼴을 기본으로 하며, 해제하면 상태창의 표식을 지워 슬롯이 더는 발동되지 않게 한다. 해제 문구가 모드 슬롯의 트리거에 걸려도 다시 전환되지 않도록 메인 섹션에 못 박는다), 전환해도 유지되는 것(캐릭터의 핵심 성격·말투 등)과 바뀌는 것, 상태창·HUD에 현재 모드를 매 턴 표기한다는 규칙.
+2. 모드별 세부 설정(무대, 역할·호칭, 규칙, 분위기, 금지 사항)은 모드마다 로어북 슬롯 하나에 담는다. 바베·투킷의 로어북은 상태창·HUD 등 AI 출력의 글자도 트리거로 읽는다. 그러므로 모드마다 고유한 표식(그 모드 전용 이모지나 짧은 표기)을 상태창에 매 턴 출력하게 하고, 슬롯 트리거에 명령어와 그 표식을 함께 넣어 전환 뒤에도 슬롯이 계속 발동되게 한다. 표식은 본문에 우연히 나오지 않을 만큼 고유해야 하고 다른 모드의 표식과 겹치지 않아야 한다.
 3. 로어북은 한 턴 늦게 들어올 수 있으므로, 메인 섹션의 한 줄 요약만으로도 전환 첫 응답을 어색하지 않게 쓸 수 있어야 한다.
 4. 기존 상태창·HUD가 있으면 형식을 유지한 채 모드 표기 한 칸만 더한다. 없으면 한 줄짜리 최소 표기를 제안한다.
 5. 메인 프롬프트의 남은 글자수와 남은 무료 슬롯 수 안에서 설계한다. 모자라면 어디를 줄일지 함께 제시한다.`;
@@ -764,7 +766,7 @@ const QUICK = [
 // 바베·투킷 작품에서만 보이는 버튼
 const QUICK_BABE = [
   ['모드 추가·다듬기', 'mode', ''],
-  ['모드 점검', 'send', '현재 프롬프트와 로어북에 있는 "모드"(예: !군부대모드처럼 명령어로 전혀 다른 설정을 플레이하게 하는 장치)를 모두 찾아 점검해줘. 모드마다 ① 전환 명령어와 해제 방법이 분명한지 ② 전환 뒤 몇 턴이 지나도 모드가 유지되는 장치(HUD 표기 등)가 있는지 ③ 로어북이 한 턴 늦게 들어와도 첫 응답이 버티는지 ④ 모드끼리, 또는 기본 설정과 충돌하는 지시 ⑤ 무료 5슬롯·슬롯당 500자·메인 글자수 예산 순서로 보고, 고칠 곳은 수정안을 코드블록으로 붙여줘. 모드가 없으면 없다고만 말해줘.'],
+  ['모드 점검', 'send', '현재 프롬프트와 로어북에 있는 "모드"(예: !군부대모드처럼 명령어로 전혀 다른 설정을 플레이하게 하는 장치)를 모두 찾아 점검해줘. 모드마다 ① 전환 명령어와 해제 방법이 분명한지 ② 전환 뒤 몇 턴이 지나도 모드가 유지되는 장치(상태창의 모드 표식이 로어북 트리거로 걸리는지)가 있는지 ③ 로어북이 한 턴 늦게 들어와도 첫 응답이 버티는지 ④ 모드끼리, 또는 기본 설정과 충돌하는 지시 ⑤ 무료 5슬롯·슬롯당 500자·메인 글자수 예산 순서로 보고, 고칠 곳은 수정안을 코드블록으로 붙여줘. 모드가 없으면 없다고만 말해줘.'],
   ['명령어 로어북 설계', 'fill', '〔명령어〕 "!요약"·"!스킵"처럼 유저가 치는 명령어를 로어북 슬롯(트리거=명령어, 500자 이하)으로 만들자. 만들고 싶은 명령어와 동작: '],
 ];
 const quickList = () => (platOf(W()) === 'babe' ? QUICK.concat(QUICK_BABE) : QUICK);
@@ -1142,8 +1144,8 @@ function openMode() {
    <label class="f">모드 이름<input type="text" id="modeName" value="${esc(m.name)}" placeholder="예: 군부대 모드"></label>
    <label class="f">전환 명령어 (비워 두면 AI가 정함)<input type="text" id="modeTrg" value="${esc(m.trg)}" placeholder="예: !군부대모드"></label>
    <label class="f">이 모드에서 달라지는 것 — 무대, 역할·호칭, 규칙, 분위기 등. 써 둔 초안이 있으면 그대로 붙여 넣으세요<textarea id="modeDesc" rows="7" placeholder="예: 둘 다 같은 부대 소속. 🄲는 선임 병장, 🅄는 갓 전입 온 이등병. 존댓말·다나까 말투 필수. 점호·불침번 같은 일과가 사건의 뼈대. 기존 연인 관계는 없던 일로.">${esc(m.desc)}</textarea></label>
-   <label class="sw"><input type="checkbox" id="modeHud" ${m.hud ? 'checked' : ''}> 상태창·HUD에 현재 모드 표기 넣기 (몇 턴 뒤에도 모드가 유지되게 하는 장치)</label>
-   <label class="sw"><input type="checkbox" id="modeOff" ${m.off ? 'checked' : ''}> 기본 설정으로 돌아가는 해제 명령어도 넣기</label>
+   <label class="sw"><input type="checkbox" id="modeHud" ${m.hud ? 'checked' : ''}> 상태창·HUD에 모드 표식(이모지 등) 넣기 — 로어북이 이 글자를 읽어 몇 턴 뒤에도 모드가 유지됩니다</label>
+   <label class="sw"><input type="checkbox" id="modeOff" ${m.off ? 'checked' : ''}> 기본 설정으로 돌아가는 해제 명령어도 넣기 (예: !군부대모드 해제)</label>
    <span class="hint">지금 버전의 메인 프롬프트·로어북·시작상황을 함께 보냅니다. 추론 단계: ${thinkName(S.settings.think)}.</span>
    <div class="foot"><button class="btn" data-act="close">닫기</button><button class="btn accent" data-act="modeRun">${m.err ? '다시 만들기' : 'AI에게 맡기기'}</button></div>`, true);
   const ov = $('#modal .ov'); if (ov) ov.scrollTop = 0;
@@ -1166,7 +1168,7 @@ async function runMode() {
   m.name = $('#modeName').value.trim(); m.trg = $('#modeTrg').value.trim(); m.desc = $('#modeDesc').value; m.hud = $('#modeHud').checked; m.off = $('#modeOff').checked;
   if (!m.name && !m.desc.trim()) { toast('모드 이름이나 설명을 적어 주세요'); return; }
   const keep = aiUI.ctx; aiUI.ctx = { main: true, kb: true, start: true, ideas: false }; const ctx = buildContext(); aiUI.ctx = keep;
-  const n = mainText(v).length, req = `${ctx}\n\n===== 요청: 모드 추가·다듬기 =====\n- 모드 이름: ${m.name || '(AI가 정함)'}\n- 전환 명령어: ${m.trg || '(AI가 정함. "!이름모드" 꼴)'}\n- 제작자 메모·초안:\n${m.desc.trim() || '(없음 — 이름에 어울리게 제안)'}\n- 상태창·HUD에 현재 모드 표기: ${m.hud ? '넣는다' : '넣지 않는다(다른 방법으로 모드가 유지되게 한다)'}\n- 해제 명령어: ${m.off ? '넣는다(이미 있으면 그대로 쓴다)' : '넣지 않는다'}\n- 예산: 메인 프롬프트 남은 글자 ${L.MAIN - n}자(지금 ${n}/${L.MAIN}), 남은 로어북 슬롯 ${Math.max(0, L.KBN - v.kb.length)}개(지금 ${v.kb.length}/${L.KBN}), 슬롯당 ${L.KBC}자.`;
+  const n = mainText(v).length, req = `${ctx}\n\n===== 요청: 모드 추가·다듬기 =====\n- 모드 이름: ${m.name || '(AI가 정함)'}\n- 전환 명령어: ${m.trg || '(AI가 정함. "!이름모드" 꼴)'}\n- 제작자 메모·초안:\n${m.desc.trim() || '(없음 — 이름에 어울리게 제안)'}\n- 상태창·HUD에 모드 표식(이모지 등): ${m.hud ? '넣는다' : '넣지 않는다(다른 방법으로 모드가 유지되게 한다)'}\n- 해제 명령어: ${m.off ? '넣는다("명령어 해제" 꼴. 이미 있으면 그대로 쓴다)' : '넣지 않는다'}\n- 예산: 메인 프롬프트 남은 글자 ${L.MAIN - n}자(지금 ${n}/${L.MAIN}), 남은 로어북 슬롯 ${Math.max(0, L.KBN - v.kb.length)}개(지금 ${v.kb.length}/${L.KBN}), 슬롯당 ${L.KBC}자.`;
   m.busy = true; m.err = ''; m.res = null; m.live = ''; m.think = ''; m.t0 = Date.now(); m.ctrl = window.AbortController ? new AbortController() : null; openMode();
   const timer = setInterval(modeTick, 1000);
   try {
@@ -1506,7 +1508,7 @@ const A = {
   copyMain() { const t = mainText(V()); copy(t, `메인 프롬프트 ${nf(t.length)}자를 복사했습니다${t.length > L.MAIN ? ` — ${L.MAIN}자를 넘었습니다!` : ''}`); },
   copyRaw(el) { copy(el.dataset.t); }, copyCode(el) { copy(el.parentNode.querySelector('pre').textContent); },
 
-  kbAdd() { const v = V(); if (v.kb.length >= L.KBN) return; const k = { id: uid(), name: '', triggers: [], text: '', on: true }; v.kb.push(k); save(); render(); const c = $('#kb-' + k.id); c && c.scrollIntoView({ block: 'center' }); },
+  kbAdd() { const v = V(); if (v.kb.length >= kbMax()) return; const k = { id: uid(), name: '', triggers: [], text: '', on: true }; v.kb.push(k); save(); render(); const c = $('#kb-' + k.id); c && c.scrollIntoView({ block: 'center' }); },
   kbDel(el) { const a = V().kb, k = find(a, el.dataset.id); if ((k.text || k.name) && !confirm(`"${k.name || '이름 없음'}" 슬롯을 삭제할까요?`)) return; snap('로어북 슬롯 삭제'); a.splice(a.indexOf(k), 1); save(); render(); },
   kbCopy(el) { copy(find(V().kb, el.dataset.id).text); },
   trgCopy(el) { copy(find(V().kb, el.dataset.id).triggers.join(', '), '트리거를 복사했습니다'); },
@@ -1579,7 +1581,7 @@ const A = {
   modeBack() { ui.mode.res = null; openMode(); },
   modeStop() { const m = ui.mode; if (m && m.busy && m.ctrl) m.ctrl.abort(); },
   async cmdSlot() {
-    const v = V(); if (v.kb.length >= L.KBN) return;
+    const v = V(); if (v.kb.length >= kbMax()) return;
     const r = await ask({ title: '명령어 슬롯 만들기', ok: '슬롯 만들기', note: '바베·투킷은 단축어가 기본 4종뿐이라, 유저가 치는 명령어를 로어북 슬롯으로 만듭니다. 만든 뒤 내용은 자유롭게 고치세요.', fields: [{ key: 'kind', label: '종류', type: 'select', value: 'sum', options: CMD_PRESET.map(p => [p[0], p[1]]) }, { key: 'word', label: '명령어 (비워 두면 종류의 기본값)', value: '', ph: '예: !요약' }] });
     if (!r) return; const p = CMD_PRESET.find(x => x[0] === r.kind) || CMD_PRESET[0], word = (r.word || '').trim() || p[2];
     snap('명령어 슬롯 추가'); const k = { id: uid(), name: '명령어 ' + word, triggers: [word], text: p[3].replace(/\{w\}/g, word), on: true, memo: '' };
