@@ -72,8 +72,8 @@ electron/main.js   윈도우 창(제목 표시줄 없는 일체형, TOP_H=46), �
 electron/preload.js  window.desktop (check / install / onUpdate / theme) 노출
 scripts/set-version.js  CI에서 버전을 package.json·version.js·build.gradle 에 반영
 capacitor.config.json   안드로이드 앱 ID(app.crackprompt.studio), webDir=app
-build/icon.png      윈도우 앱 아이콘(청록 둥근 사각형 + CP)
-assets/             안드로이드 아이콘·시작 화면 원본(@capacitor/assets 가 읽음): icon-only(=build/icon.png), icon-foreground(흰 CP), icon-background(청록), splash, splash-dark
+build/icon.png      윈도우 앱 아이콘(흰 바탕 + 파란 중괄호와 커서)
+assets/             안드로이드 아이콘·시작 화면 원본(@capacitor/assets 가 읽음): icon-only(=build/icon.png), icon-foreground(무늬만), icon-background(흰 바탕+격자), splash, splash-dark, icon-source.svg(다시 그릴 때 쓰는 원본 도면)
 electron/fonts/     윈도우 앱에만 들어가는 글꼴(Pretendard, D2Coding. 둘 다 OFL, 라이선스 원문 동봉). style.css 의 html.desk 에서만 쓴다
 ```
 
@@ -172,7 +172,7 @@ electron/fonts/     윈도우 앱에만 들어가는 글꼴(Pretendard, D2Coding
 - [ ] "메모 기능"을 항목별 주석으로 해석했다. 사용자가 원한 것이 다른 형태(예: 어디서나 여는 메모장)였는지 확인
 - [ ] 아이디어: 자동 백업 기록(시점별 되돌리기), 메모만 모아 보기, 로어북 슬롯 접기
 - [ ] 로어북 발동 우선순위가 크랙에서 실제로 어떻게 정해지는지 확인 후 발동 테스트에 반영(지금은 단순 포함 검사)
-- [ ] 2026-12-10 아이콘·글꼴 변경의 실기기 확인: 윈도우에서 글자가 또렷해졌는지, 휴대폰 아이콘이 CP 로 바뀌었는지(런처가 옛 아이콘을 잠시 기억할 수 있음)
+- [ ] 2026-12-10 아이콘·글꼴 변경의 실기기 확인: 윈도우에서 글자가 또렷해졌는지, 휴대폰 아이콘이 새 중괄호 아이콘으로 바뀌었는지(런처가 옛 아이콘을 잠시 기억할 수 있음)
 - [ ] 윈도우 코드 서명이 없어 설치 시 SmartScreen 경고가 뜸("추가 정보 → 실행")
 
 ---
@@ -323,9 +323,9 @@ electron/fonts/     윈도우 앱에만 들어가는 글꼴(Pretendard, D2Coding
 사용자 요청: "모바일 앱과 데스크탑 앱 아이콘이 다르다, 모바일 아이콘을 데스크탑에서도 쓰게 해 달라. 데스크탑 글꼴이 깨져 보인다." 작업 브랜치 `claude/desktop-icon-font`.
 
 **아이콘** — 원인: 휴대폰 아이콘은 의도한 그림이 아니었다. CI 가 `npm install --ignore-scripts` 로 설치해서 아이콘 생성 도구(`@capacitor/assets` 가 쓰는 sharp)가 준비되지 않았고, "App icon" 단계가 **첫 빌드부터 매번 실패**해(continue-on-error 라 초록색으로 보였음) apk 에 Capacitor 기본 아이콘(파란 X 무늬)이 들어가 있었다. v1.0.11 빌드 로그로 확인.
-- 사용자에게 어느 쪽으로 통일할지 물었고(CP 아이콘 / 지금 모바일 그림 / 새 그림), 답을 기다리며 추천안인 **둘 다 CP 아이콘**으로 작업했다. 답이 다르면 이 항목을 고칠 것.
-- 조치: 워크플로에 `npm rebuild sharp` 단계 추가. `assets/logo.png` 하나만 두면 구형 안드로이드용 아이콘이 투명 배경으로 만들어져서, 원본을 `icon-only`·`icon-foreground`·`icon-background`·`splash`·`splash-dark` 로 나눠 넣었다. 윈도우 아이콘(`build/icon.png`)은 그대로다.
-- 검수: 같은 명령을 이 환경에서 돌려 생성된 아이콘(적응형·구형·원형)이 청록 바탕 + 흰 CP 로 나오는 것을 눈으로 확인.
+- 사용자 답: 파란 X 의 느낌(흰 바탕·파란 도형)은 좋았고 **CP 아이콘은 마음에 들지 않는다 → 새로 제작**. 시안 4개(말풍선/중괄호와 커서/연필/겹친 레이어) 중 사용자가 **"중괄호와 커서"**를 골랐다(`{{user}}` 같은 프롬프트 변수를 뜻함). 휴대폰·윈도우 모두 이 아이콘을 쓴다. 색: `#7cc4ff`·`#3d96f7`·`#1c62dc`.
+- 조치: 워크플로에 `npm rebuild sharp` 단계 추가. `assets/logo.png` 하나만 두면 구형 안드로이드용 아이콘이 투명 배경으로 만들어져서, 원본을 `icon-only`·`icon-foreground`·`icon-background`·`splash`·`splash-dark` 로 나눠 넣었다. `build/icon.png` 도 같은 그림으로 교체. 그림은 SVG 로 그려 헤드리스 크롬으로 PNG 로 구웠다(`assets/icon-source.svg`). 앱 화면 상단 바의 작은 "CP" 표시(`.mark`)와 청록 강조색은 요청 범위 밖이라 그대로 두었다.
+- 검수: 같은 명령을 이 환경에서 돌려 생성된 아이콘(적응형 원형·구형)이 새 그림으로 나오는 것을 눈으로 확인.
 
 **글꼴** — 원인: `--font` 맨 앞의 Pretendard, `--mono` 맨 앞의 D2Coding 은 PC 에 설치돼 있을 때만 쓰였다. 없으면 화면 글자는 맑은 고딕, 입력칸은 Consolas(영문)+맑은 고딕(한글) 조합이 되어 작은 크기에서 거칠어 보였다.
 - 조치: 글꼴 파일을 `electron/fonts/` 에 넣고 `style.css` 의 `html.desk` 에서만 쓴다(`PS Sans`=Pretendard 가변 글꼴 1.3.9, `PS Mono`=D2Coding Regular/Bold). `app/` 밖에 둔 이유: apk 에 딸려 들어가 용량만 늘리는 것을 막으려고. 휴대폰 화면은 바뀌지 않는다.
