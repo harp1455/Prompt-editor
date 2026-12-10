@@ -324,7 +324,7 @@ electron/fonts/     윈도우 앱에만 들어가는 글꼴(Pretendard, D2Coding
 
 **아이콘** — 원인: 휴대폰 아이콘은 의도한 그림이 아니었다. CI 가 `npm install --ignore-scripts` 로 설치해서 아이콘 생성 도구(`@capacitor/assets` 가 쓰는 sharp)가 준비되지 않았고, "App icon" 단계가 **첫 빌드부터 매번 실패**해(continue-on-error 라 초록색으로 보였음) apk 에 Capacitor 기본 아이콘(파란 X 무늬)이 들어가 있었다. v1.0.11 빌드 로그로 확인.
 - 사용자 답: 파란 X 의 느낌(흰 바탕·파란 도형)은 좋았고 **CP 아이콘은 마음에 들지 않는다 → 새로 제작**. 시안 4개(말풍선/중괄호와 커서/연필/겹친 레이어) 중 사용자가 **"중괄호와 커서"**를 골랐다(`{{user}}` 같은 프롬프트 변수를 뜻함). 휴대폰·윈도우 모두 이 아이콘을 쓴다. 색: `#7cc4ff`·`#3d96f7`·`#1c62dc`.
-- 조치: 워크플로에 `npm rebuild sharp` 단계 추가. `assets/logo.png` 하나만 두면 구형 안드로이드용 아이콘이 투명 배경으로 만들어져서, 원본을 `icon-only`·`icon-foreground`·`icon-background`·`splash`·`splash-dark` 로 나눠 넣었다. `build/icon.png` 도 같은 그림으로 교체. 그림은 SVG 로 그려 헤드리스 크롬으로 PNG 로 구웠다(`assets/icon-source.svg`). 앱 화면 상단 바의 작은 "CP" 표시(`.mark`)와 청록 강조색은 요청 범위 밖이라 그대로 두었다.
+- 조치: 워크플로에 `npm rebuild sharp` 단계 추가. `assets/logo.png` 하나만 두면 구형 안드로이드용 아이콘이 투명 배경으로 만들어져서, 원본을 `icon-only`·`icon-foreground`·`icon-background`·`splash`·`splash-dark` 로 나눠 넣었다. `build/icon.png` 도 같은 그림으로 교체. 그림은 SVG 로 그려 헤드리스 크롬으로 PNG 로 구웠다(`assets/icon-source.svg`). 앱 화면 상단 바의 작은 "CP" 표시(`.mark`)도 사용자 요청으로 같은 그림(인라인 svg)으로 바꿨다. 청록 강조색은 그대로다.
 - 검수: 같은 명령을 이 환경에서 돌려 생성된 아이콘(적응형 원형·구형)이 새 그림으로 나오는 것을 눈으로 확인.
 
 **글꼴** — 원인: `--font` 맨 앞의 Pretendard, `--mono` 맨 앞의 D2Coding 은 PC 에 설치돼 있을 때만 쓰였다. 없으면 화면 글자는 맑은 고딕, 입력칸은 Consolas(영문)+맑은 고딕(한글) 조합이 되어 작은 크기에서 거칠어 보였다.
@@ -333,3 +333,4 @@ electron/fonts/     윈도우 앱에만 들어가는 글꼴(Pretendard, D2Coding
 - 검수: 헤드리스 크롬에서 `html.desk` 로 띄워 두 글꼴이 실제로 불러와지는 것(`document.fonts`)과 화면을 확인.
 
 **못 한 것**: 실제 윈도우에서의 글자 모습(리눅스 크롬으로만 봄), 실제 exe·apk 빌드(main 에 합쳐야 돈다). 합친 뒤 Actions 로그에서 "App icon" 단계가 `Totals: android: 74 generated` 로 끝나는지 볼 것.
+- 사용자가 "바로 합쳐 달라, 다만 빌드/릴리즈는 다른 스레드 작업이 끝난 뒤에"라고 해서 PR #1 을 **`[skip ci]` 로 합쳤다(빌드 안 돎).** 이 변경은 다음에 main 에 코드가 올라가 빌드될 때 함께 나간다.
